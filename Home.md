@@ -241,11 +241,7 @@ PkWebViewInit.Builder(this).setUserAgent("android")
 ```
 PkWebViewInit.Builder(this).setWebViewCount(5)
 ```
-##### 8、设置解析url中的params的key
-```
-PkWebViewInit.Builder(this).setEventParamsKey("param")
-```
-##### 9、设置接收H5通信的协议
+##### 8、设置接收H5通信的协议
 您可以使用registerEntities方法来设置接收H5通信的协议。这个方法接收一个参数数组，您可以在其中添加您想要接收的协议
 ```
 PkWebViewInit.Builder(this).registerEntities(OnlineServiceHandle::class.java, PageActionHandle::class.java)
@@ -259,6 +255,181 @@ class OnlineServiceHandle {
         // 在这里完成接收协议的逻辑
         return HandleResult.Consumed
     }
+}
+```
+#### 二、H5Utils启动WebViewActivity
+```
+H5Utils()
+    .isShowToolBar(false)
+    //.setLoadingWebViewState(LoadingWebViewState.ProgressBarLoadingStyle)
+    .updateStatusBar { title, activity ->
+        if (title.contains("商城")) {
+            activity?.updateStateBar(StatusBarState.NoStatusModeState)
+        } else {
+            activity?.updateStateBar()
+        }
+    }
+    .updateToolBar { title, activity ->
+        if (title.contains("商城")) {
+            activity?.showToolbar(false)
+            activity?.showHeadView(true)
+        } else {
+            activity?.showToolbar(true)
+            activity?.showHeadView(false)
+            /*    activity?.setOnClickListener({
+                    activity.finish()
+                }) {
+                    Toast.makeText(it.context, "点击右边", Toast.LENGTH_LONG).show()
+                }*/
+            activity?.setToolbarStyle { toolbar, ivLeft, tvTitle, tvRight ->
+                //toolbar?.setBackgroundColor(Color.TRANSPARENT)
+                /*  ivLeft?.setImageResource()
+                  tvTitle?.apply {
+                      setTextColor(Color.RED)
+                  }
+                  tvRight?.visibility = View.VISIBLE*/
+            }
+        }
+    }
+    .setHeadContentView(R.layout.hotel_list_head) {
+
+    }
+    .setHandleUrlParamsCallback(HandlerUrlParamsImpl())
+    .startActivityForResult(
+        this, launcher,
+        WebViewConfigBean(
+            BuildConfig.config.url
+        )
+    )
+```
+##### 1、是否有ToolBar
+false代表没有ToolBar,true则表示有
+```
+H5Utils()
+    .isShowToolBar(false)
+```
+##### 2、设置加载LoadingView
+这里和上面说的自定义LoadingView一样，这里就不阐述
+```
+H5Utils()
+    .setLoadingWebViewState(LoadingWebViewState.ProgressBarLoadingStyle)
+```
+##### 3、设置状态栏颜色
+可以根据title设置不同的状态栏颜色
+```
+H5Utils().updateStatusBar { title, activity ->
+    if (title.contains("商城")) {
+        activity?.updateStateBar(StatusBarState.NoStatusModeState)
+    } else {
+        activity?.updateStateBar()
+    }
+}
+```
+activity的updateStateBar有两个参数
+**①、状态栏的状态**一共有4种状态,默认是黑色字体
+```
+sealed class StatusBarState : Parcelable {
+    /**
+     * 黑色的字体
+     */
+    object LightModeState : StatusBarState()
+
+    /**
+     * 白色的字体
+     */
+
+    object DartModeState : StatusBarState()
+
+    /**
+     * 自定义状态栏颜色
+     */
+    object StatusColorState : StatusBarState()
+
+    /**
+     * 隐藏状态栏
+     */
+    object NoStatusModeState : StatusBarState()
+}
+```
+**②、statusBarColor:设置状态栏的颜色,默认是白色**
+源码
+```
+fun updateStateBar(
+    statusBarState: StatusBarState = StatusBarState.LightModeState,
+    statusBarColor: Int = Color.WHITE
+)
+```
+##### 4、设置头部布局
+```
+H5Utils().setHeadContentView(R.layout.hotel_list_head) {
+      //可以对头部的view做处理，假设有以下TextView
+      it.findViewById(R.id.tv_title).setOnClickListener{}
+}
+```
+##### 5、toolBar的处理，可以根据title是否显示ToolBar，是否显示头部等
+```
+H5Utils().updateToolBar { title, activity ->
+    if (title.contains("商城")) {
+        activity?.showToolbar(false)
+        activity?.showHeadView(true)
+    } else {
+        activity?.showToolbar(true)
+        activity?.showHeadView(false)
+        /*    activity?.setOnClickListener({
+                activity.finish()
+            }) {
+                Toast.makeText(it.context, "点击右边", Toast.LENGTH_LONG).show()
+            }*/
+        activity?.setToolbarStyle { toolbar, ivLeft, tvTitle, tvRight ->
+            //toolbar?.setBackgroundColor(Color.TRANSPARENT)
+            /*  ivLeft?.setImageResource()
+              tvTitle?.apply {
+                  setTextColor(Color.RED)
+              }
+              tvRight?.visibility = View.VISIBLE*/
+        }
+    }
+}
+```
+##### 6、解析url中参数，封装成不同的对象
+首先你需要定义一个实体类，继承WebViewEvent类
+```
+data class WebViewModelEvent(
+    var webViewModel: WebViewModel? = null,
+    var newHybridModel: NewHybridModel? = null
+) : WebViewEvent()
+
+data class WebViewModel(
+    var status: Int = 1,
+    var data: HashMap<String, String>?,
+    var callId: String = "" //用于给前端的协议
+)
+```
+接下来，我们可以自定义一个类，并实现HandleUrlParamsCallback接口的handleUrlParamsCallback方法。在这个方法中，我们可以实现对URL中参数的解析，并将其封装成不同的对象。例如
+```
+class HandlerUrlParamsImpl : HandleUrlParamsCallback<WebViewModelEvent> {
+    override fun handleUrlParamsCallback(uri: Uri?, path: String?): WebViewModelEvent {
+        val params = uri?.getQueryParameter("param")
+        val webViewModelEvent = WebViewModelEvent()
+        if (!TextUtils.isEmpty(params)) {
+            val decodeParam: String =
+                EncodeUtils.decode(params!!.replace(" ", "+"))
+            LogWebViewUtils.e("PkWebView decodeParam:$decodeParam")
+            if (TextUtils.equals("/jumpToWhere", path)) {
+                val newHybridModel: NewHybridModel = GsonUtils.fromJson(
+                    decodeParam,
+                    NewHybridModel::class.java
+                )
+                webViewModelEvent.newHybridModel = newHybridModel
+            } else {
+                val webViewModel: WebViewModel =
+                    GsonUtils.fromJson(decodeParam, WebViewModel::class.java)
+                webViewModelEvent.webViewModel = webViewModel
+            }
+        }
+        return webViewModelEvent
+    }
+
 }
 ```
 #### 关于我
