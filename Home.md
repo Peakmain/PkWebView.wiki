@@ -1,14 +1,26 @@
-Welcome to the PkWebView wiki!
-- WebView组件的封装，实现秒开
-- 项目地址：https://github.com/Peakmain/PkWebView
-- **使用文档链接:** https://github.com/Peakmain/PkWebView/wiki
+---
+theme: cyanosis
+---
+## 一、WebView组件封装系列文章
+- [WebView组件封装(一)——怎样使用全局缓存池管理提高WebView加载速度](https://juejin.cn/post/7218438764099272741)
+-  [WebView组件封装(二)——怎样用设计模式封装WebView，轻松实现个性化定制，让你的App网页更加顺畅](https://juejin.cn/post/7220696133730926648)
+-  [WebView组件封装(三)——PkWebView的使用文档](https://juejin.cn/post/7234781850773733433)
+-  [WebView组件封装(四)——三级缓存实现H5页面秒开之OkHttp缓存拦截器源码](https://juejin.cn/post/7343819428172382258)
 
+Github地址：https://github.com/Peakmain/PkWebView 欢迎大家来踩哦
 
-### 怎样使用
+## 二、H5页面秒开效果对比
+![签到页面优化前效果(1MB).gif](https://p3-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/861c5b4d52ea4ba0b4d78c6ccad5fbd4~tplv-k3u1fbpfcp-jj-mark:0:0:0:0:q75.image#?w=359&h=601&s=1012373&e=gif&f=52&b=fdfcfc)![签到页面优化后效果(1MB).gif](https://p6-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/3e9ecee5cf21461bbfb609509ab64f63~tplv-k3u1fbpfcp-jj-mark:0:0:0:0:q75.image#?w=359&h=601&s=945493&e=gif&f=25&b=fcfbfb)
+
+## 三、架构
+### 三级缓存架构
+![image.png](https://p1-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/11ed8d8fd759481588ecf30c52d2d582~tplv-k3u1fbpfcp-jj-mark:0:0:0:0:q75.image#?w=942&h=1110&s=94765&e=png&b=ffffff)
+
+## 四、怎样使用
 **Step 1. Add the JitPack repository to your build file**
 
 Add it in your root build.gradle at the end of repositories:
-```
+```groovy
 	allprojects {
 		repositories {
 			...
@@ -17,7 +29,7 @@ Add it in your root build.gradle at the end of repositories:
 	}
 ```
 but If it is a new version of Android studio,Add it in your root setting.gradle at the end of repositories:
-```
+```groovy
 dependencyResolutionManagement {
     repositories {
         ...
@@ -26,23 +38,26 @@ dependencyResolutionManagement {
 }
 ```
 **Step 2. Add the dependency**
-```
+```groovy
 	dependencies {
 	        implementation 'com.github.Peakmain:PkWebView:+'
 	}
 ```
-### 功能列表
-#### 一、Application中初始化WebView参数
-```
+
+## 五、功能列表
+### 一、Application中初始化WebView参数
+```kotlin
 class App : Application() {
     override fun onCreate() {
         PkWebViewInit.Builder(this)
+            //设置全局拦截url回调
+           .setHandleUrlParamsCallback(HandlerUrlParamsImpl())
             //设置WebViewSetting
             .setWebViewSetting(DefaultInitWebViewSetting())
             //设置WebViewClient
             .setWebViewClient(DefaultWebViewClientCallback())
             //设置WebViewChromeClient
-            .setWebViewChromeClient(DefaultWebViewChromeClientCallback())
+       .setWebViewChromeClient(DefaultWebViewChromeClientCallback())
             //设置LoadingView
             .setLoadingWebViewState(LoadingWebViewState.HorizontalProgressBarLoadingStyle)
             .setLoadingView(ReplaceLoadingConfigImpl())
@@ -63,11 +78,11 @@ class App : Application() {
     }
 }
 ```
-##### 1、自定义定制WebViewSetting
+#### 1、自定义定制WebViewSetting
 你可以根据自己的需求定制 WebView 的设置。我们只需要创建一个继承自 InitWebViewSetting 的类，然后重写其中的 initWebViewSetting() 方法，即可自定义 WebView 的设置。
 
 比如，我们可以创建一个 ReplaceInitWebViewSetting 类，来替换默认的 WebView 设置。在其中，我们可以通过 webView.settings 对象来设置 WebView 的一些属性，如下所示：
-```
+```kotlin
 public class ReplaceInitWebViewSetting extends InitWebViewSetting {
 
     @Override
@@ -93,7 +108,8 @@ public class ReplaceInitWebViewSetting extends InitWebViewSetting {
 }
 ```
 在实现自定义设置之后，我们只需要在应用中使用 PkWebViewInit.Builder().setWebViewSetting(ReplaceInitWebViewSetting()) 的方式即可将其载入应用，并实现自定义设置
-##### 2、自定义定制WebViewClient
+
+#### 2、自定义定制WebViewClient
 你可以根据自己的需求定制WebViewClient。我们只需要创建一个继承自WebViewClientCallback 的类，然后重写其中的方法，即可自定义 WebViewClient
 
 比如，我们可以创建一个 ReplaceWebViewClient 类，来替换默认的 WebViewClient。在其中，我们可以通过重写 shouldOverrideUrlLoading() 方法来自定义处理 WebView 页面跳转的方式，比如在用户点击链接时，通过自定义方式来处理跳转逻辑。同时，我们还可以重写 onPageStarted() 和 onPageFinished() 方法，来实现 WebView 页面加载时的一些自定义功能，例如自定义加载动画、页面计时等
@@ -132,7 +148,7 @@ class ReplaceWebViewClient : WebViewClientCallback() {
 
 ```
 在实现自定义WebViewClient之后，我们只需要在应用中使用 PkWebViewInit.Builder().setWebViewClient(ReplaceWebViewClient()) 的方式即可将其载入应用，并实现自定义WebViewClient
-##### 3、自定义定制WebViewChromeClient
+#### 3、自定义定制WebViewChromeClient
 你可以根据自己的需求定制WebViewChromeClient。我们只需要创建一个继承自WebViewChromeClientCallback的类，然后重写其中的方法，即可自定义 WebViewChromeClient
 ```
 class ReplaceWebViewChromeClientCallback : WebViewChromeClientCallback() {
@@ -158,7 +174,7 @@ class ReplaceWebViewChromeClientCallback : WebViewChromeClientCallback() {
 ```
 在实现自定义WebViewChromeClientCallback之后，我们只需要在应用中使用 PkWebViewInit.Builder().setWebViewChromeClientCallback(ReplaceWebViewChromeClientCallback()) 的方式即可将其载入应用，并实现自定义WebViewChromeClientCallback
 
-##### 4、自定义LoadingView
+#### 4、自定义LoadingView
 **①、setLoadingWebViewState**
 加载loadingView一共有4种状态
 - NotLoading:不加载loading
@@ -213,7 +229,7 @@ class ReplaceLoadingConfigImpl : LoadingViewConfig {
     }
 }
 ```
-##### 5、自定义没有网络的View
+#### 5、自定义没有网络的View
 **①、根据id添加没有网络的View**
 ```
 PkWebViewInit.Builder(this).setNoNetWorkView(com.peakmain.webview.R.layout.webview_no_network, null)
@@ -232,16 +248,16 @@ PkWebViewInit.Builder(this)
             }
         }
 ```
-##### 6、设置UserAgent
+#### 6、设置UserAgent
 ```
 PkWebViewInit.Builder(this).setUserAgent("android")
 ```
 
-##### 7、设置WebView的数量
+#### 7、设置WebView的数量
 ```
 PkWebViewInit.Builder(this).setWebViewCount(5)
 ```
-##### 8、设置接收H5通信的协议
+#### 8、设置接收H5通信的协议
 您可以使用registerEntities方法来设置接收H5通信的协议。这个方法接收一个参数数组，您可以在其中添加您想要接收的协议
 ```
 PkWebViewInit.Builder(this).registerEntities(OnlineServiceHandle::class.java, PageActionHandle::class.java)
@@ -257,8 +273,22 @@ class OnlineServiceHandle {
     }
 }
 ```
-#### 二、H5Utils启动WebViewActivity
+### 二、预加载和设置缓存目录
+#### 1、预加载
+在需要预加载页面设置preLoadUrl即可
+```kotlin
+CacheWebViewManager.getInstance().preLoadUrl(getContext(), url);
 ```
+#### 2、设置磁盘缓存目录
+```kotlin
+CacheWebViewManager.instance.setCacheConfig(
+    CacheConfig.Builder(this)
+        .setCacheDir("").build()
+)
+```
+
+### 三、H5Utils启动WebViewActivity
+```kotlin
 H5Utils()
     .isShowToolBar(false)
     //.setLoadingWebViewState(LoadingWebViewState.ProgressBarLoadingStyle)
@@ -302,19 +332,19 @@ H5Utils()
         )
     )
 ```
-##### 1、是否有ToolBar
+#### 1、是否有ToolBar
 false代表没有ToolBar,true则表示有
 ```
 H5Utils()
     .isShowToolBar(false)
 ```
-##### 2、设置加载LoadingView
+#### 2、设置加载LoadingView
 这里和上面说的自定义LoadingView一样，这里就不阐述
 ```
 H5Utils()
     .setLoadingWebViewState(LoadingWebViewState.ProgressBarLoadingStyle)
 ```
-##### 3、设置状态栏颜色
+#### 3、设置状态栏颜色
 可以根据title设置不同的状态栏颜色
 ```
 H5Utils().updateStatusBar { title, activity ->
@@ -359,14 +389,14 @@ fun updateStateBar(
     statusBarColor: Int = Color.WHITE
 )
 ```
-##### 4、设置头部布局
+#### 4、设置头部布局
 ```
 H5Utils().setHeadContentView(R.layout.hotel_list_head) {
       //可以对头部的view做处理，假设有以下TextView
       it.findViewById(R.id.tv_title).setOnClickListener{}
 }
 ```
-##### 5、toolBar的处理，可以根据title是否显示ToolBar，是否显示头部等
+#### 5、toolBar的处理，可以根据title是否显示ToolBar，是否显示头部等
 ```
 H5Utils().updateToolBar { title, activity ->
     if (title.contains("商城")) {
@@ -391,7 +421,7 @@ H5Utils().updateToolBar { title, activity ->
     }
 }
 ```
-##### 6、解析url中参数，封装成不同的对象
+#### 6、解析url中参数，封装成不同的对象
 首先你需要定义一个实体类，继承WebViewEvent类
 ```
 data class WebViewModelEvent(
@@ -435,4 +465,7 @@ class HandlerUrlParamsImpl : HandleUrlParamsCallback<WebViewModelEvent> {
 #### 关于我
 - 简书([https://www.jianshu.com/u/3ff32f5aea98](https://www.jianshu.com/u/3ff32f5aea98))
 - 我的GitHub地址([https://github.com/Peakmain](https://links.jianshu.com/go?to=https%3A%2F%2Fgithub.com%2FPeakmain))
+
+
+
 
