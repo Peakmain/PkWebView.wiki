@@ -13,6 +13,8 @@ Github地址：https://github.com/Peakmain/PkWebView 欢迎大家来踩哦
 ## 三、架构
 ### 三级缓存架构
 ![image.png](https://p1-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/11ed8d8fd759481588ecf30c52d2d582~tplv-k3u1fbpfcp-jj-mark:0:0:0:0:q75.image#?w=942&h=1110&s=94765&e=png&b=ffffff)
+### 类图
+![image](https://github.com/Peakmain/PkWebView/assets/26482737/779002b2-5fcc-47ac-aee0-965201abd587)
 
 ## 四、怎样使用
 **Step 1. Add the JitPack repository to your build file**
