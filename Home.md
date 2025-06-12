@@ -239,6 +239,7 @@ PkWebViewInit.Builder(this).setNoNetWorkView(com.peakmain.webview.R.layout.webvi
 PkWebViewInit.Builder(this).setNoNetWorkView(FrameLayout(this), null)
 ```
 第二个参数是是个函数方法，添加View成功之后，可以做些网络错误View的处理
+- 其中有三个参数：noNetWorkView（无网络页面）, webView, failingUrl(失败的url)
 ```
 PkWebViewInit.Builder(this)
         .setNoNetWorkView(FrameLayout(this)) { view ->
